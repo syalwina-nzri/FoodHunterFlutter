@@ -27,7 +27,8 @@ It uses the **same Firebase project, package id and Firestore schema**
    flutter run --dart-define-from-file=env.json
    ```
 
-Both files are git-ignored. The key needs **Maps SDK for Android** and
+Both files are included in this private repository, so you can skip creating
+them. Do not make the repository public. The key needs **Maps SDK for Android** and
 **Places API** enabled, and **billing enabled** on the Google Cloud project
 (otherwise Places returns `REQUEST_DENIED`).
 
