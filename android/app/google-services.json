@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "636409669487",
+    "project_id": "food-hunter-uitm",
+    "storage_bucket": "food-hunter-uitm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:636409669487:android:92f9e74ff845c714412a9a",
+        "android_client_info": {
+          "package_name": "com.example.foodhunteruitm"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "636409669487-e1sfasp1rroq1s3g6agoaffu3dnvh915.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.foodhunteruitm",
+            "certificate_hash": "b484d31c5e7d15f78500bfb3ce26520461f7de9a"
+          }
+        },
+        {
+          "client_id": "636409669487-ta1i61ipan38ltc3ufh6ej4s4mrmbp2p.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBh4BDi01fTJMqin2vla2Q7pIT7LlIbuPY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "636409669487-ta1i61ipan38ltc3ufh6ej4s4mrmbp2p.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
