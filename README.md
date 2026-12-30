@@ -21,7 +21,10 @@ It uses the **same Firebase project, package id and Firestore schema**
      "CLOUDINARY_CLOUD_NAME": "your_cloud_name",
      "CLOUDINARY_UPLOAD_PRESET": "your_unsigned_preset" }
    ```
-4. Run:
+4. **In-house API** – deploy `backend/` (see `backend/README.md`) and add its
+   address to `env.json`: `"API_BASE_URL": "https://your-api.vercel.app"`.
+   Crowd reports, waiting times and recommendations need it.
+5. Run:
    ```bash
    flutter pub get
    flutter run --dart-define-from-file=env.json

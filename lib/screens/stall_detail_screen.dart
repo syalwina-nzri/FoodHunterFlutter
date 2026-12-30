@@ -6,6 +6,7 @@ import '../core/app_theme.dart';
 import '../models/food_stall.dart';
 import '../models/review.dart';
 import '../providers/stalls_provider.dart';
+import '../services/api_service.dart';
 import '../services/firestore_service.dart';
 import '../services/maps_launcher.dart';
 import '../widgets/common.dart';
@@ -26,6 +27,7 @@ class _StallDetailScreenState extends State<StallDetailScreen>
   List<Review> _reviews = [];
   bool _loadingReviews = true;
   String? _reviewError;
+  late Future<WaitTime> _wait = ApiService.instance.waitTime(s.id);
 
   FoodStall get s => widget.stall;
   String? get _uid => FirebaseAuth.instance.currentUser?.uid;
@@ -94,7 +96,11 @@ class _StallDetailScreenState extends State<StallDetailScreen>
   Future<void> _openReport() async {
     await Navigator.of(context)
         .push<bool>(MaterialPageRoute(builder: (_) => ReportScreen(stall: s)));
-    if (mounted) setState(() {}); // crowd may have changed
+    if (!mounted) return;
+    // Crowd and waiting time may have changed.
+    setState(() {
+      _wait = ApiService.instance.waitTime(s.id);
+    });
   }
 
   @override
@@ -201,6 +207,14 @@ class _StallDetailScreenState extends State<StallDetailScreen>
           Text(Crowd.labelWithEmoji(s.crowd),
               style: TextStyle(
                   fontSize: 22, fontWeight: FontWeight.bold, color: Crowd.color(s.crowd))),
+          const SizedBox(height: 6),
+          FutureBuilder<WaitTime>(
+            future: _wait,
+            builder: (_, snap) => Text(
+              _waitText(snap),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+          ),
           const SizedBox(height: 12),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -255,6 +269,16 @@ class _StallDetailScreenState extends State<StallDetailScreen>
         label: const Text('Navigate via Google Maps'),
       ),
     ]);
+  }
+
+  static String _waitText(AsyncSnapshot<WaitTime> snap) {
+    if (snap.connectionState != ConnectionState.done) return '⏱ Checking waiting time...';
+    final wait = snap.data;
+    if (wait == null) return '⏱ Waiting time unavailable';
+    final minutes = wait.minutes;
+    if (minutes == null) return '⏱ No reports in the last 2 hours';
+    return '⏱ About $minutes min wait '
+        '(${wait.reports} recent report${wait.reports == 1 ? '' : 's'})';
   }
 
   Widget _infoRow(String emoji, String label, String value) {

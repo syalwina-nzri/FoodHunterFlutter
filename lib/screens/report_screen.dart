@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
-import '../core/crowd_vote.dart';
 import '../models/food_stall.dart';
 import '../providers/stalls_provider.dart';
 import '../services/firestore_service.dart';
@@ -49,7 +48,7 @@ class _ReportScreenState extends State<ReportScreen> {
         _success = true;
         _result = result.crowd == _selected
             ? 'Status is now ${Crowd.labelWithEmoji(result.crowd)}'
-            : '${result.votes} of $crowdVotesNeeded people needed have reported this.\n'
+            : '${result.votes} of ${result.votesNeeded} people needed have reported this.\n'
                 'Status stays ${Crowd.labelWithEmoji(result.crowd)}';
       });
       await Future.delayed(const Duration(seconds: 3));
@@ -59,7 +58,7 @@ class _ReportScreenState extends State<ReportScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      showSnack(context, 'Failed to save report: $e', error: true);
+      showSnack(context, '$e'.replaceFirst('Exception: ', ''), error: true);
     }
   }
 
@@ -93,6 +92,7 @@ class _ReportScreenState extends State<ReportScreen> {
             TextField(
               controller: _note,
               maxLines: 3,
+              maxLength: 300, // same limit as the API
               decoration: const InputDecoration(hintText: 'e.g. Queue is out the door'),
             ),
             const SizedBox(height: 24),

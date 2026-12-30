@@ -9,6 +9,7 @@ import '../services/firestore_service.dart';
 import '../widgets/common.dart';
 import '../widgets/location_sheet.dart';
 import '../widgets/stall_card.dart';
+import 'recommendations_screen.dart';
 import 'search_screen.dart';
 import 'stall_detail_screen.dart';
 
@@ -103,6 +104,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(width: 12),
                   _stat(high, 'High Crowd', const Color(0xFFFEF2F2), const Color(0xFFEF4444)),
                 ]),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    leading: const Icon(Icons.recommend, color: AppColors.primary),
+                    title: const Text('Recommended for you',
+                        style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: const Text('Best stalls by distance, crowd, rating and price'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const RecommendationsScreen())),
+                  ),
+                ),
               ),
             ),
             // Filters

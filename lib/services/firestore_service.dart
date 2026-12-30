@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../core/crowd_vote.dart';
 import '../core/geo.dart';
 import '../core/typical_hours.dart';
 
@@ -10,6 +9,7 @@ import '../models/app_notification.dart';
 import '../models/crowd_report.dart';
 import '../models/food_stall.dart';
 import '../models/review.dart';
+import 'api_service.dart';
 import 'image_upload_service.dart';
 import 'osm_places_service.dart';
 
@@ -303,59 +303,17 @@ class FirestoreService {
   // CROWD REPORTS
   // ------------------------------------------------------------------
 
-  /// Saves the report and applies the voting rule in crowd_vote.dart. Returns
-  /// the stall's status afterwards and how many people back [level] right now.
-  Future<({String crowd, int votes})> submitCrowdReport({
+  /// Sends the report to the in-house API, which checks it, saves it and
+  /// decides the stall's status (see backend/src/rules.js).
+  Future<CrowdResult> submitCrowdReport({
     required FoodStall stall,
     required String level,
     required String note,
   }) async {
-    final user = currentUser;
-    if (user == null) throw Exception('Please login first');
-
+    if (currentUser == null) throw Exception('Please login first');
     await ensureStallDocument(stall);
-
-    final doc = await _db.collection('crowd_reports').add({
-      'userId': user.uid,
-      'userName': user.displayName ?? 'User',
-      'stallId': stall.id,
-      'stallName': stall.name,
-      'crowdLevel': level,
-      'crowdScore': _score(level),
-      'timestamp': FieldValue.serverTimestamp(),
-      'note': note,
-    });
-    await doc.update({'reportId': doc.id});
-
-    final reports = await _db
-        .collection('crowd_reports')
-        .where('stallId', isEqualTo: stall.id)
-        .get();
-    final now = DateTime.now();
-    final tally = tallyCrowd([
-      for (final r in reports.docs)
-        (
-          user: r.data()['userId'] as String? ?? r.id,
-          level: r.data()['crowdLevel'] as String? ?? '',
-          at: (r.data()['timestamp'] as Timestamp?)?.toDate() ?? now,
-        )
-    ], now);
-    final decided = decideCrowd(tally);
-    if (decided != null) {
-      await _db
-          .collection('food_stalls')
-          .doc(stall.id)
-          .set({'crowdLevel': decided}, SetOptions(merge: true));
-    }
-    return (crowd: decided ?? stall.crowd, votes: tally[level] ?? 0);
+    return ApiService.instance.submitCrowdReport(stall.id, level, note);
   }
-
-  static int _score(String level) => switch (level) {
-        'low' => 1,
-        'moderate' => 2,
-        'high' => 3,
-        _ => 0,
-      };
 
   Future<List<CrowdReport>> myReports(String uid) async {
     final snap =

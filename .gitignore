@@ -59,3 +59,10 @@ tool/*
 
 # Android build output
 /android/build/
+
+# API server
+backend/node_modules/
+backend/.env*
+backend/.vercel/
+*service-account*.json
+*firebase-adminsdk*.json
