@@ -58,7 +58,8 @@ void main() {
         }
       ]
     }).recommendations(3.07, 101.5, maxPrice: 10);
-    expect(sent.url.queryParameters, {'lat': '3.07', 'lng': '101.5', 'maxPrice': '10'});
+    expect(sent.method, 'POST');
+    expect(jsonDecode(sent.body), {'lat': 3.07, 'lng': 101.5, 'maxPrice': 10, 'stalls': []});
     expect(list.single.stall.distance, '250 m');
     expect(list.single.waitMinutes, isNull);
     expect(list.single.reasons, ['Near you']);

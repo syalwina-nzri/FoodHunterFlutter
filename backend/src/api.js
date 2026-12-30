@@ -8,7 +8,7 @@ const bad = (message) => new ApiError(400, 'INVALID_INPUT', message);
 
 function number(query, name, { min, max, fallback }) {
   const raw = query[name];
-  if (raw === undefined || raw === '') {
+  if (raw === undefined || raw === null || raw === '') {
     if (fallback !== undefined) return fallback;
     throw bad(`${name} is required`);
   }
@@ -26,9 +26,54 @@ function stallIdFrom(value) {
   return value;
 }
 
+const MAX_SENT_STALLS = 150;
+
+/** A live Google stall sent by the app: keep only known fields of the right type. */
+function sentStall(s) {
+  if (!s || typeof s !== 'object') throw bad('each stall must be an object');
+  const text = (v, fallback = '') => (typeof v === 'string' ? v.slice(0, 300) : fallback);
+  const count = (v, max) => (Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0);
+  const { latitude, longitude } = s;
+  if (!text(s.stallName) || !Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+    throw bad('each stall needs stallName, latitude and longitude');
+  }
+  return {
+    id: stallIdFrom(s.id),
+    stallName: text(s.stallName),
+    location: text(s.location),
+    latitude,
+    longitude,
+    priceRange: text(s.priceRange, 'Price N/A'),
+    operatingHours: text(s.operatingHours, 'Unknown'),
+    description: text(s.description),
+    crowdLevel: Object.hasOwn(CROWD_SCORES, s.crowdLevel) ? s.crowdLevel : 'low',
+    rating: count(s.rating, 5),
+    reviewCount: count(s.reviewCount, 1e7),
+    tags: Array.isArray(s.tags) ? s.tags.slice(0, 10).map((t) => text(t)) : [],
+  };
+}
+
+/** Saved stalls plus the app's live ones; the saved crowd status and week hours win. */
+function withSent(saved, sent) {
+  const byId = new Map(saved.map((s) => [s.id, s]));
+  for (const s of sent) {
+    const old = byId.get(s.id);
+    byId.set(s.id, {
+      imageUrl: '',
+      weeklyHours: null,
+      ...old,
+      ...s,
+      crowdLevel: old?.crowdLevel ?? s.crowdLevel,
+    });
+  }
+  return [...byId.values()];
+}
+
 /** @param verifyToken async (idToken) => { uid, name } ; throws when invalid */
 export function createApi({ store, verifyToken, clock = Date.now }) {
   const api = express.Router();
+  // The recommendation request carries a list of stalls, so it may be larger.
+  api.use('/api/stalls/recommendations', express.json({ limit: '300kb' }));
   api.use(express.json({ limit: '10kb' }));
 
   api.get('/health', (_req, res) => res.json({ status: 'ok' }));
@@ -45,18 +90,30 @@ export function createApi({ store, verifyToken, clock = Date.now }) {
     next();
   });
 
-  api.get('/api/stalls/recommendations', async (req, res) => {
+  async function sendRecommendations(res, input, sent) {
     const options = {
-      lat: number(req.query, 'lat', { min: -90, max: 90 }),
-      lng: number(req.query, 'lng', { min: -180, max: 180 }),
-      radius: number(req.query, 'radius', { min: 100, max: 10000, fallback: 5000 }),
-      maxPrice: number(req.query, 'maxPrice', { min: 0, max: 1000, fallback: null }),
-      limit: Math.floor(number(req.query, 'limit', { min: 1, max: 50, fallback: 10 })),
+      lat: number(input, 'lat', { min: -90, max: 90 }),
+      lng: number(input, 'lng', { min: -180, max: 180 }),
+      radius: number(input, 'radius', { min: 100, max: 10000, fallback: 5000 }),
+      maxPrice: number(input, 'maxPrice', { min: 0, max: 1000, fallback: null }),
+      limit: Math.floor(number(input, 'limit', { min: 1, max: 50, fallback: 10 })),
     };
     const now = clock();
-    const [stalls, reports] = await Promise.all([store.stalls(now), store.recentReports(now)]);
+    const [saved, reports] = await Promise.all([store.stalls(now), store.recentReports(now)]);
+    const stalls = withSent(saved, sent);
     const results = recommend(stalls, Map.groupBy(reports, (r) => r.stallId), options, now);
     res.json({ count: results.length, results });
+  }
+
+  api.get('/api/stalls/recommendations', (req, res) => sendRecommendations(res, req.query, []));
+
+  // Same ranking, also covering the live Google Places stalls the app has loaded.
+  api.post('/api/stalls/recommendations', (req, res) => {
+    const sent = req.body?.stalls;
+    if (!Array.isArray(sent) || sent.length > MAX_SENT_STALLS) {
+      throw bad(`stalls must be a list of up to ${MAX_SENT_STALLS}`);
+    }
+    return sendRecommendations(res, req.body, sent.map(sentStall));
   });
 
   api.get('/api/stalls/:id/wait-time', async (req, res) => {

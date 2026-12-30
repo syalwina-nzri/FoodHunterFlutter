@@ -103,7 +103,12 @@ class FoodStall {
     for (final range in cleaned.split(',')) {
       final parts = range.split('-');
       if (parts.length < 2) continue;
-      final open = _parseTime(parts[0]);
+      // "5:00 - 10:00 pm": the start shares the end's am/pm.
+      final meridiem = RegExp(r'[ap]m').firstMatch(parts[1])?[0];
+      final start = meridiem == null || parts[0].contains(RegExp(r'[ap]m'))
+          ? parts[0]
+          : '${parts[0]} $meridiem';
+      final open = _parseTime(start);
       final close = _parseTime(parts[1]);
       if (open == null || close == null) continue;
       final openM = open.$1 * 60 + open.$2;

@@ -28,7 +28,8 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
 
   Future<List<Recommendation>> _load() {
     final p = context.read<StallsProvider>();
-    return ApiService.instance.recommendations(p.lat, p.lng, maxPrice: _budgets[_budget]);
+    return ApiService.instance.recommendations(p.lat, p.lng,
+        maxPrice: _budgets[_budget], nearby: p.stalls);
   }
 
   Future<void> _refresh() async {

@@ -54,13 +54,33 @@ class ApiService {
     }
   }
 
-  Future<List<Recommendation>> recommendations(double lat, double lng, {int? maxPrice}) async {
-    final query = Uri(queryParameters: {
-      'lat': '$lat',
-      'lng': '$lng',
-      if (maxPrice != null) 'maxPrice': '$maxPrice',
-    }).query;
-    final json = await _call('GET', '/api/stalls/recommendations?$query');
+  /// [nearby] are the stalls on screen, including live Google Places results the
+  /// server does not have; they are ranked together with the saved stalls.
+  Future<List<Recommendation>> recommendations(double lat, double lng,
+      {int? maxPrice, List<FoodStall> nearby = const []}) async {
+    final json = await _call('POST', '/api/stalls/recommendations', body: {
+      'lat': lat,
+      'lng': lng,
+      'maxPrice': ?maxPrice,
+      'stalls': [
+        // No imageUrl: a Google photo address contains the API key.
+        for (final s in nearby.take(150))
+          {
+            'id': s.id,
+            'stallName': s.name,
+            'location': s.location,
+            'latitude': s.latitude,
+            'longitude': s.longitude,
+            'priceRange': s.price,
+            'operatingHours': s.openingHours,
+            'description': s.description,
+            'crowdLevel': s.crowd,
+            'rating': s.rating,
+            'reviewCount': s.reviewCount,
+            'tags': s.tags,
+          },
+      ],
+    });
     return [
       for (final r in (json['results'] as List).cast<Map<String, dynamic>>())
         (

@@ -28,7 +28,7 @@ class PlacesService {
 
   static const _searchFields = 'places.id,places.displayName,places.formattedAddress,'
       'places.shortFormattedAddress,places.location,places.rating,places.userRatingCount,'
-      'places.priceLevel,places.photos,places.regularOpeningHours,places.businessStatus,'
+      'places.priceLevel,places.priceRange,places.photos,places.regularOpeningHours,places.businessStatus,'
       'places.types';
 
   /// Google place ids look like this; Firestore auto-ids and `osm_…` ids do not.
@@ -354,7 +354,7 @@ class PlacesService {
         rating: (p['rating'] as num?)?.toDouble() ?? 0,
         reviewCount: (p['userRatingCount'] as num?)?.toInt() ?? 0,
         crowd: 'low',
-        price: _priceString(p['priceLevel'] as String?),
+        price: _rangeString(p['priceRange']) ?? _priceString(p['priceLevel'] as String?),
         imageUrl: image,
         openingHours: todayHours(
             ((p['regularOpeningHours']?['weekdayDescriptions']) as List?)?.cast<String>()),
@@ -386,6 +386,15 @@ class PlacesService {
   static String _dayName(int weekday) => const [
         'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
       ][weekday - 1];
+
+  /// Google's own price range, e.g. "RM 1-20"; null when it gives none.
+  static String? _rangeString(Object? range) {
+    if (range is! Map) return null;
+    final start = range['startPrice'], end = range['endPrice'];
+    if (start is! Map || start['currencyCode'] != 'MYR') return null;
+    final from = '${start['units'] ?? 0}';
+    return end is Map ? 'RM $from-${end['units']}' : 'RM $from+';
+  }
 
   static String _priceString(String? level) => switch (level) {
         'PRICE_LEVEL_FREE' => 'Free',

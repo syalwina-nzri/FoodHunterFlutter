@@ -107,7 +107,11 @@ export function isOpen(stall, now) {
   if (hours.includes('closed')) return false;
   let known = false;
   for (const range of hours.split(',')) {
-    const [open, close] = range.split('-').map(parseTime);
+    let [from = '', to = ''] = range.split('-').map((t) => t.trim());
+    // "5:00 - 10:00 pm": the start shares the end's am/pm.
+    const meridiem = to.match(/[ap]m$/)?.[0];
+    if (meridiem && !/[ap]m$/.test(from)) from += ` ${meridiem}`;
+    const [open, close] = [parseTime(from), parseTime(to)];
     if (open == null || close == null) continue;
     known = true;
     const inside =

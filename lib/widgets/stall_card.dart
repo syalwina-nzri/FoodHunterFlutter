@@ -17,6 +17,12 @@ class StallCard extends StatelessWidget {
     return 'RM ${m == m.roundToDouble() ? m.toInt() : m.toStringAsFixed(1)}';
   }
 
+  /// "RM 1-20" or "Est. RM 5-10" -> the whole range; null for a single price.
+  static String? priceRange(FoodStall s) {
+    final m = RegExp(r'(\d+)\s*-\s*(?:RM\s*)?(\d+)').firstMatch(s.price);
+    return m == null ? null : 'RM ${m[1]}-${m[2]}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final rated = stall.rating > 0;
@@ -89,13 +95,16 @@ class StallCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(fromPrice(stall),
+                Text(priceRange(stall) ?? fromPrice(stall),
                     style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         color: AppColors.orangeGold)),
                 if (priced)
-                  Text(stall.price.startsWith('Est.') ? 'est. from' : 'from',
+                  Text(
+                      stall.price.startsWith('Est.')
+                          ? (priceRange(stall) == null ? 'est. from' : 'estimate')
+                          : (priceRange(stall) == null ? 'from' : 'per person'),
                       style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,

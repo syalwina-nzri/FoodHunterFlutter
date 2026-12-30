@@ -6,6 +6,7 @@ The in-house REST API: Node.js + Express, data in Cloud Firestore.
 |---|---|---|
 | GET | `/health` | Check that the server is running (no login needed) |
 | GET | `/api/stalls/recommendations?lat=&lng=&radius=&maxPrice=&limit=` | Ranked stalls near a location |
+| POST | `/api/stalls/recommendations` | The same ranking, also covering the live Google stalls sent by the app (JSON body: `lat`, `lng`, optional `maxPrice`, `stalls`) |
 | GET | `/api/stalls/{id}/wait-time` | Estimated waiting time |
 | POST | `/api/crowd-reports` | Check and save a crowd report |
 

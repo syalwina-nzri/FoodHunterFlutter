@@ -45,6 +45,17 @@ Map<String, dynamic> place(String id, String name, List<String> types,
 void main() {
   const userLat = 3.0687, userLng = 101.4996;
 
+  test('uses the price range Google gives, not a guess from the price level', () async {
+    final raw = place('ChIJa', 'Kafe', ['restaurant'], price: 'PRICE_LEVEL_INEXPENSIVE')
+      ..['priceRange'] = {
+        'startPrice': {'currencyCode': 'MYR', 'units': '1'},
+        'endPrice': {'currencyCode': 'MYR', 'units': '20'},
+      };
+    final client = MockClient((_) async => http.Response(jsonEncode({'places': [raw]}), 200));
+    final list = await PlacesService(client: client, apiKey: 'k').searchNearby(userLat, userLng);
+    expect(list.single.price, 'RM 1-20');
+  });
+
   PlacesService serviceReturning(List<Map<String, dynamic>> places,
       {Map<String, dynamic>? error, Map<String, dynamic>? details}) {
     final client = MockClient((req) async {

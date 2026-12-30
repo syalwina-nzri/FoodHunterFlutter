@@ -127,3 +127,19 @@ test('a server fault hides its details', async (t) => {
   assert.equal(r.status, 500);
   assert.doesNotMatch(JSON.stringify(r.json), /secret/);
 });
+
+test('recommendations include the live stalls the app sends', async () => {
+  const google = {
+    id: 'ChIJnew', stallName: 'Google Cafe', latitude: 3.0701, longitude: 101.5,
+    priceRange: 'RM 1-20', operatingHours: '5:00 \u2013 10:00 PM', rating: 4.8, reviewCount: 200,
+  };
+  now = Date.parse('2026-12-31T18:00:00+08:00');
+  const body = { lat: 3.07, lng: 101.5, stalls: [google] };
+  const res = await call('/api/stalls/recommendations', { body });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.json.results.map((s) => s.id).sort(), ['ChIJnew', 's1']);
+  assert.equal(db.data.food_stalls.has('ChIJnew'), false); // ranked, not saved
+
+  const bad = await call('/api/stalls/recommendations', { body: { lat: 3, lng: 101, stalls: 'x' } });
+  assert.equal(bad.status, 400);
+});
