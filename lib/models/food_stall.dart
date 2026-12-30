@@ -114,7 +114,8 @@ class FoodStall {
       final openM = open.$1 * 60 + open.$2;
       var closeM = close.$1 * 60 + close.$2;
       if (closeM < openM) closeM += 24 * 60; // spans midnight
-      if (current >= openM && current <= closeM) return true;
+      // Also check the small hours of a range that started the evening before.
+      if ((current >= openM && current <= closeM) || current + 24 * 60 <= closeM) return true;
     }
     return false;
   }

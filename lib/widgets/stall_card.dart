@@ -91,6 +91,8 @@ class StallCard extends StatelessWidget {
                             fit: BoxFit.scaleDown,
                             child: CrowdBadge(crowd: stall.crowd))),
                   ]),
+                  const SizedBox(height: 6),
+                  OpenStatusChip(open: stall.isOpen, known: stall.hasKnownHours),
                 ]),
               ),
               const SizedBox(width: 8),

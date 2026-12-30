@@ -18,6 +18,10 @@ void main() {
     test('hours spanning midnight', () {
       expect(FoodStall.isOpenAt('6:00pm – 2:00am', lateNight), isTrue);
     });
+    test('after midnight in a range that started in the evening', () {
+      expect(FoodStall.isOpenAt('5:00 PM – 3:00 AM', DateTime(2026, 1, 1, 2)), isTrue);
+      expect(FoodStall.isOpenAt('5:00 PM – 3:00 AM', DateTime(2026, 1, 1, 4)), isFalse);
+    });
     test('unknown / closed', () {
       expect(FoodStall.isOpenAt('Unknown', noon), isFalse);
       expect(FoodStall.isOpenAt('Closed', noon), isFalse);
